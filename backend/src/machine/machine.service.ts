@@ -16,6 +16,9 @@ export class MachineService {
   constructor(private readonly rlsService: RlsService) {}
 
   async create(createMachineDto: CreateMachineDto, currentUser: AuthenticatedUser) {
+    if (currentUser.role !== UserRole.ADMIN) {
+      createMachineDto.companyId = currentUser.companyId;
+    }
     this.ensureUserCanManageCompany(currentUser, createMachineDto.companyId);
 
     try {
@@ -24,7 +27,10 @@ export class MachineService {
         const machine = repository.create(createMachineDto);
         const savedMachine = await repository.save(machine);
 
-        return repository.findOneByOrFail({ id: savedMachine.id });
+        return repository.findOneOrFail({
+          where: { id: savedMachine.id },
+          relations: ['responsible'],
+        });
       });
     } catch (error) {
       handleDatabaseError(error);
@@ -32,17 +38,28 @@ export class MachineService {
   }
 
   async findAll(currentUser: AuthenticatedUser) {
-    return this.rlsService.withUserContext(currentUser, async (manager) =>
-      manager.getRepository(Machine).find({
+    return this.rlsService.withUserContext(currentUser, async (manager) => {
+      const where: any = {};
+      if (currentUser.role !== UserRole.ADMIN) {
+        where.companyId = currentUser.companyId;
+      }
+      return manager.getRepository(Machine).find({
+        where,
+        relations: ['responsible'],
         order: { createdAt: 'DESC' },
-      }),
-    );
+      });
+    });
   }
 
   async findOne(id: string, currentUser: AuthenticatedUser) {
     return this.rlsService.withUserContext(currentUser, async (manager) => {
+      const where: any = { id };
+      if (currentUser.role !== UserRole.ADMIN) {
+        where.companyId = currentUser.companyId;
+      }
       const machine = await manager.getRepository(Machine).findOne({
-        where: { id },
+        where,
+        relations: ['responsible'],
       });
 
       if (!machine) {
@@ -58,6 +75,9 @@ export class MachineService {
     updateMachineDto: UpdateMachineDto,
     currentUser: AuthenticatedUser,
   ) {
+    if (currentUser.role !== UserRole.ADMIN) {
+      updateMachineDto.companyId = currentUser.companyId;
+    }
     if (updateMachineDto.companyId) {
       this.ensureUserCanManageCompany(currentUser, updateMachineDto.companyId);
     }
@@ -65,16 +85,24 @@ export class MachineService {
     try {
       return await this.rlsService.withUserContext(currentUser, async (manager) => {
         const repository = manager.getRepository(Machine);
-        const machine = await repository.findOne({ where: { id } });
+        const where: any = { id };
+        if (currentUser.role !== UserRole.ADMIN) {
+          where.companyId = currentUser.companyId;
+        }
+        const machine = await repository.findOne({ where });
 
         if (!machine) {
           throw new NotFoundException('Máquina não encontrada.');
         }
 
+        // Handle setting responsibleId to null explicitly if passed as null
         Object.assign(machine, updateMachineDto);
         await repository.save(machine);
 
-        return repository.findOneByOrFail({ id });
+        return repository.findOneOrFail({
+          where: { id },
+          relations: ['responsible'],
+        });
       });
     } catch (error) {
       handleDatabaseError(error);
@@ -84,7 +112,11 @@ export class MachineService {
   async remove(id: string, currentUser: AuthenticatedUser) {
     return this.rlsService.withUserContext(currentUser, async (manager) => {
       const repository = manager.getRepository(Machine);
-      const machine = await repository.findOne({ where: { id } });
+      const where: any = { id };
+      if (currentUser.role !== UserRole.ADMIN) {
+        where.companyId = currentUser.companyId;
+      }
+      const machine = await repository.findOne({ where });
 
       if (!machine) {
         throw new NotFoundException('Máquina não encontrada.');

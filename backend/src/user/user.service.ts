@@ -17,6 +17,9 @@ export class UserService {
   constructor(private readonly rlsService: RlsService) {}
 
   async create(createUserDto: CreateUserDto, currentUser: AuthenticatedUser) {
+    if (currentUser.role !== UserRole.ADMIN) {
+      createUserDto.companyId = currentUser.companyId;
+    }
     this.ensureUserCanManageCompany(currentUser, createUserDto.companyId);
 
     try {
@@ -44,7 +47,12 @@ export class UserService {
 
   async findAll(currentUser: AuthenticatedUser) {
     return this.rlsService.withUserContext(currentUser, async (manager) => {
+      const where: any = {};
+      if (currentUser.role !== UserRole.ADMIN) {
+        where.companyId = currentUser.companyId;
+      }
       const users = await manager.getRepository(User).find({
+        where,
         order: { createdAt: 'DESC' },
       });
 
@@ -54,8 +62,12 @@ export class UserService {
 
   async findOne(id: string, currentUser: AuthenticatedUser) {
     return this.rlsService.withUserContext(currentUser, async (manager) => {
+      const where: any = { id };
+      if (currentUser.role !== UserRole.ADMIN) {
+        where.companyId = currentUser.companyId;
+      }
       const user = await manager.getRepository(User).findOne({
-        where: { id },
+        where,
       });
 
       if (!user) {
@@ -71,6 +83,10 @@ export class UserService {
     updateUserDto: UpdateUserDto,
     currentUser: AuthenticatedUser,
   ) {
+    if (currentUser.role !== UserRole.ADMIN) {
+      // Non-admins cannot move users to another company
+      updateUserDto.companyId = currentUser.companyId;
+    }
     if (updateUserDto.companyId) {
       this.ensureUserCanManageCompany(currentUser, updateUserDto.companyId);
     }
@@ -78,7 +94,11 @@ export class UserService {
     try {
       return await this.rlsService.withUserContext(currentUser, async (manager) => {
         const repository = manager.getRepository(User);
-        const user = await repository.findOne({ where: { id } });
+        const where: any = { id };
+        if (currentUser.role !== UserRole.ADMIN) {
+          where.companyId = currentUser.companyId;
+        }
+        const user = await repository.findOne({ where });
 
         if (!user) {
           throw new NotFoundException('Usuário não encontrado.');
@@ -106,7 +126,7 @@ export class UserService {
 
         await repository.save(user);
 
-        const persistedUser = await repository.findOne({ where: { id } });
+        const persistedUser = await repository.findOne({ where });
 
         if (!persistedUser) {
           throw new NotFoundException('Usuário não encontrado após atualização.');
@@ -122,7 +142,11 @@ export class UserService {
   async remove(id: string, currentUser: AuthenticatedUser) {
     return this.rlsService.withUserContext(currentUser, async (manager) => {
       const repository = manager.getRepository(User);
-      const user = await repository.findOne({ where: { id } });
+      const where: any = { id };
+      if (currentUser.role !== UserRole.ADMIN) {
+        where.companyId = currentUser.companyId;
+      }
+      const user = await repository.findOne({ where });
 
       if (!user) {
         throw new NotFoundException('Usuário não encontrado.');

@@ -6,6 +6,7 @@ import { CompanyModule } from './company/company.module';
 import { getDatabaseConfig } from './database/database.config';
 import { MachineModule } from './machine/machine.module';
 import { UserModule } from './user/user.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { UserModule } from './user/user.module';
     CompanyModule,
     UserModule,
     MachineModule,
+    DashboardModule,
   ],
 })
 export class AppModule {}

@@ -32,17 +32,26 @@ export class CompanyService {
   }
 
   async findAll(currentUser: AuthenticatedUser) {
-    return this.rlsService.withUserContext(currentUser, async (manager) =>
-      manager.getRepository(Company).find({
+    return this.rlsService.withUserContext(currentUser, async (manager) => {
+      const where: any = {};
+      if (currentUser.role !== UserRole.ADMIN) {
+        where.id = currentUser.companyId;
+      }
+      return manager.getRepository(Company).find({
+        where,
         order: { createdAt: 'DESC' },
-      }),
-    );
+      });
+    });
   }
 
   async findOne(id: string, currentUser: AuthenticatedUser) {
     return this.rlsService.withUserContext(currentUser, async (manager) => {
+      const where: any = { id };
+      if (currentUser.role !== UserRole.ADMIN) {
+        where.id = currentUser.companyId;
+      }
       const company = await manager.getRepository(Company).findOne({
-        where: { id },
+        where,
       });
 
       if (!company) {
