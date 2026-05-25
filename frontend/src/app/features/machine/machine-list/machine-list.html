@@ -1,0 +1,174 @@
+<section class="page-card">
+  <header class="section-header">
+    <div>
+      <h2>Máquinas</h2>
+      <p>Cadastro, edição e exclusão de máquinas vinculadas a uma empresa.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="primary-button" (click)="openModal()">Criar máquina</button>
+      <span class="pill">{{ filteredMachines().length }} registro(s)</span>
+    </div>
+  </header>
+
+  <div class="search-bar">
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"/>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <input
+      id="search-machines"
+      type="text"
+      class="search-input"
+      placeholder="Pesquisar máquina (por nome, nº série, patrimônio ou modelo)..."
+      (input)="onSearchInput($event)"
+    />
+  </div>
+
+  @if (errorMessage() && !isModalOpen()) {
+    <p class="feedback error">{{ errorMessage() }}</p>
+  }
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Nome</th>
+          <th>Número de série</th>
+          <th>Patrimônio</th>
+          <th>Modelo</th>
+          <th>Status</th>
+          <th>Responsável</th>
+          <th>Empresa</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          <tr>
+            <td colspan="8">Carregando...</td>
+          </tr>
+        } @else if (!filteredMachines().length) {
+          <tr>
+            <td colspan="8">Nenhuma máquina encontrada.</td>
+          </tr>
+        } @else {
+          @for (machine of filteredMachines(); track machine.id) {
+            <tr>
+              <td>{{ machine.name }}</td>
+              <td>{{ machine.serialNumber }}</td>
+              <td>{{ machine.patrimonio || '-' }}</td>
+              <td>{{ machine.model || '-' }}</td>
+              <td>
+                <span class="badge" [class.success]="machine.status === 'ACTIVE'" [class.danger]="machine.status === 'INACTIVE'">
+                  {{ machine.status === 'ACTIVE' ? 'Ativa' : 'Inativa' }}
+                </span>
+              </td>
+              <td>{{ machine.responsible?.name || '-' }}</td>
+              <td>{{ companyName(machine.companyId) }}</td>
+              <td class="row-actions">
+                <button type="button" class="secondary" (click)="startEdit(machine)">Editar</button>
+                <button type="button" class="danger" (click)="remove(machine)">Excluir</button>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+@if (isModalOpen()) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <h3>{{ editingId() ? 'Editar máquina' : 'Criar máquina' }}</h3>
+        <button type="button" class="close-btn" (click)="closeModal()">&times;</button>
+      </header>
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <label>
+          <span>Nome</span>
+          <input
+            type="text"
+            formControlName="name"
+            placeholder="Nome da máquina"
+            maxlength="150"
+          />
+        </label>
+
+        <label>
+          <span>Número de série</span>
+          <input
+            type="text"
+            formControlName="serialNumber"
+            placeholder="Número de série do equipamento"
+            maxlength="100"
+          />
+        </label>
+
+        <label>
+          <span>Patrimônio</span>
+          <input
+            type="text"
+            formControlName="patrimonio"
+            placeholder="Nº de Patrimônio"
+            maxlength="100"
+          />
+        </label>
+
+        <label>
+          <span>Modelo</span>
+          <input
+            type="text"
+            formControlName="model"
+            placeholder="Modelo da máquina"
+            maxlength="100"
+          />
+        </label>
+
+        <label>
+          <span>Status</span>
+          <select formControlName="status">
+            <option value="ACTIVE">Ativa</option>
+            <option value="INACTIVE">Inativa</option>
+          </select>
+        </label>
+
+        @if (authService.isAdmin()) {
+          <label>
+            <span>Empresa</span>
+            <select formControlName="companyId">
+              <option value="">Selecione</option>
+              @for (company of companies(); track company.id) {
+                <option [value]="company.id">{{ company.name }}</option>
+              }
+            </select>
+          </label>
+        } @else {
+          <p class="feedback info">Registros limitados automaticamente à sua empresa.</p>
+        }
+
+        <label>
+          <span>Responsável</span>
+          <select formControlName="responsibleId">
+            <option value="">Nenhum</option>
+            @for (user of filteredUsersForSelectedCompany(); track user.id) {
+              <option [value]="user.id">{{ user.name }} ({{ user.role }})</option>
+            }
+          </select>
+        </label>
+
+        @if (errorMessage()) {
+          <p class="feedback error">{{ errorMessage() }}</p>
+        }
+
+        <div class="modal-actions">
+          <button type="button" class="secondary" (click)="closeModal()">Cancelar</button>
+          <button type="submit" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : (editingId() ? 'Salvar edição' : 'Criar máquina') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

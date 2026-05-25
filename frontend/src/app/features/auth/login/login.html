@@ -1,0 +1,27 @@
+<section class="login-shell">
+  <div class="login-card">
+    <p class="eyebrow">Acesso</p>
+    <h1>Momesso</h1>
+    <p class="subtitle">Entre com seu usuário para acessar o gerenciamento.</p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <label>
+        <span>E-mail</span>
+        <input type="email" formControlName="email" placeholder="email@empresa.com" />
+      </label>
+
+      <label>
+        <span>Senha</span>
+        <input type="password" formControlName="password" placeholder="Digite sua senha" />
+      </label>
+
+      @if (errorMessage) {
+        <p class="feedback error">{{ errorMessage }}</p>
+      }
+
+      <button type="submit" [disabled]="loading">
+        {{ loading ? 'Entrando...' : 'Entrar' }}
+      </button>
+    </form>
+  </div>
+</section>

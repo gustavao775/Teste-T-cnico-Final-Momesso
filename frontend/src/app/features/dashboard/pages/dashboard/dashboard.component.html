@@ -1,0 +1,122 @@
+<div class="dashboard-wrapper">
+  <!-- Top Header & Filter Controls -->
+  <header class="dashboard-header">
+    <div class="header-title">
+      <h2>Painel de Controle</h2>
+      <p>Resumo operacional e gerencial do sistema MOMESSO</p>
+    </div>
+
+    <form [formGroup]="filterForm" class="filter-controls">
+      @if (authService.isAdmin()) {
+        <div class="filter-item">
+          <label for="filter-company">Empresa</label>
+          <select id="filter-company" formControlName="companyId">
+            <option value="">Todas as Empresas</option>
+            @for (company of companies(); track company.id) {
+              <option [value]="company.id">{{ company.name }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      <div class="filter-item">
+        <label for="filter-start-date">Data Inicial</label>
+        <input id="filter-start-date" type="date" formControlName="startDate" />
+      </div>
+
+      <div class="filter-item">
+        <label for="filter-end-date">Data Final</label>
+        <input id="filter-end-date" type="date" formControlName="endDate" />
+      </div>
+
+      <button type="button" class="clear-filters-btn" (click)="clearFilters()">
+        <i class="material-icons">filter_alt_off</i>
+        Limpar Filtros
+      </button>
+    </form>
+  </header>
+
+  @if (errorMessage()) {
+    <p class="feedback error">{{ errorMessage() }}</p>
+  }
+
+  <!-- Loading Spinner Overlay -->
+  @if (loading() && !stats()) {
+    <div class="dashboard-loader">
+      <div class="spinner"></div>
+      <p>Atualizando painel...</p>
+    </div>
+  } @else {
+    <!-- 1. Stats Indicators Grid -->
+    <div class="stats-grid">
+      <app-stat-card
+        icon="business"
+        [value]="stats()?.totalCompanies ?? 0"
+        title="Total de Empresas"
+        description="Empresas cadastradas"
+        colorClass="blue"
+      ></app-stat-card>
+
+      <app-stat-card
+        icon="people"
+        [value]="stats()?.totalUsers ?? 0"
+        title="Total de Usuários"
+        description="Colaboradores no sistema"
+        colorClass="purple"
+      ></app-stat-card>
+
+      <app-stat-card
+        icon="settings"
+        [value]="stats()?.totalMachines ?? 0"
+        title="Total de Máquinas"
+        description="Equipamentos sob gestão"
+        colorClass="orange"
+      ></app-stat-card>
+
+      <app-stat-card
+        icon="check_circle"
+        [value]="stats()?.activeMachines ?? 0"
+        title="Máquinas Ativas"
+        description="Equipamentos em operação"
+        colorClass="green"
+      ></app-stat-card>
+
+      <app-stat-card
+        icon="cancel"
+        [value]="stats()?.inactiveMachines ?? 0"
+        title="Máquinas Inativas"
+        description="Equipamentos fora de uso"
+        colorClass="red"
+      ></app-stat-card>
+
+      <app-stat-card
+        icon="admin_panel_settings"
+        [value]="stats()?.adminUsers ?? 0"
+        title="Administradores"
+        description="Usuários com permissão total"
+        colorClass="teal"
+      ></app-stat-card>
+    </div>
+
+    <!-- 2. Charts, Recent Activities, and Alerts Panel -->
+    <div class="dashboard-grid">
+      <!-- Main Content Left (Charts & Activities) -->
+      <div class="main-column">
+        <app-charts
+          [machinesByCompany]="machinesByCompany()"
+          [usersByCompany]="usersByCompany()"
+          [activeVsInactive]="activeVsInactiveMachines()"
+        ></app-charts>
+
+        <div class="activities-wrapper">
+          <app-recent-activities [activities]="recentActivities()"></app-recent-activities>
+        </div>
+      </div>
+
+      <!-- Side Content Right (Alerts Panel) -->
+      <div class="side-column">
+        <app-alerts [alerts]="alerts()"></app-alerts>
+      </div>
+    </div>
+  }
+</div>

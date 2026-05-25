@@ -1,0 +1,131 @@
+<section class="page-card">
+  <header class="section-header">
+    <div>
+      <h2>Usuários</h2>
+      <p>Cadastro, edição e exclusão de usuários vinculados a uma empresa.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="primary-button" (click)="openModal()">Criar usuário</button>
+      <span class="pill">{{ filteredUsers().length }} registro(s)</span>
+    </div>
+  </header>
+
+  <div class="search-bar">
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"/>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <input
+      id="search-users"
+      type="text"
+      class="search-input"
+      placeholder="Pesquisar usuário..."
+      (input)="onSearchInput($event)"
+    />
+  </div>
+
+  @if (errorMessage() && !isModalOpen()) {
+    <p class="feedback error">{{ errorMessage() }}</p>
+  }
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Nome</th>
+          <th>E-mail</th>
+          <th>Role</th>
+          <th>Empresa</th>
+          <th>Criado em</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          <tr>
+            <td colspan="6">Carregando...</td>
+          </tr>
+        } @else if (!filteredUsers().length) {
+          <tr>
+            <td colspan="6">Nenhum usuário encontrado.</td>
+          </tr>
+        } @else {
+          @for (user of filteredUsers(); track user.id) {
+            <tr>
+              <td>{{ user.name }}</td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.role }}</td>
+              <td>{{ companyName(user.companyId) }}</td>
+              <td>{{ user.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td class="row-actions">
+                <button type="button" class="secondary" (click)="startEdit(user)">Editar</button>
+                <button type="button" class="danger" (click)="remove(user)">Excluir</button>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+@if (isModalOpen()) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <h3>{{ editingId() ? 'Editar usuário' : 'Criar usuário' }}</h3>
+        <button type="button" class="close-btn" (click)="closeModal()">&times;</button>
+      </header>
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <label>
+          <span>Nome</span>
+          <input type="text" formControlName="name" placeholder="Nome completo" maxlength="150" />
+        </label>
+
+        <label>
+          <span>E-mail</span>
+          <input type="email" formControlName="email" placeholder="E-mail de acesso" maxlength="150" />
+        </label>
+
+        <label>
+          <span>Senha {{ editingId() ? '(deixe em branco se não quiser alterar)' : '' }}</span>
+          <input type="password" formControlName="password" placeholder="Mínimo 6 caracteres" maxlength="128" />
+        </label>
+
+        <label>
+          <span>Role</span>
+          <select formControlName="role">
+            <option value="ADMIN">ADMIN</option>
+            <option value="USER">USER</option>
+          </select>
+        </label>
+
+        @if (authService.isAdmin()) {
+          <label>
+            <span>Empresa</span>
+            <select formControlName="companyId">
+              <option value="">Selecione</option>
+              @for (company of companies(); track company.id) {
+                <option [value]="company.id">{{ company.name }}</option>
+              }
+            </select>
+          </label>
+        } @else {
+          <p class="feedback info">Registros limitados automaticamente à sua empresa.</p>
+        }
+
+        @if (errorMessage()) {
+          <p class="feedback error">{{ errorMessage() }}</p>
+        }
+
+        <div class="modal-actions">
+          <button type="button" class="secondary" (click)="closeModal()">Cancelar</button>
+          <button type="submit" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : (editingId() ? 'Salvar edição' : 'Criar usuário') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

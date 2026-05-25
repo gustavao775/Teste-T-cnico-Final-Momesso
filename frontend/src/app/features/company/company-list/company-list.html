@@ -1,0 +1,120 @@
+<section class="page-card">
+  <header class="section-header">
+    <div>
+      <h2>Empresas</h2>
+      <p>Listagem e manutenção das empresas cadastradas.</p>
+    </div>
+    <div class="header-actions">
+      @if (authService.isAdmin()) {
+        <button type="button" class="primary-button" (click)="openModal()">Criar empresa</button>
+      }
+      <span class="pill">{{ filteredCompanies().length }} registro(s)</span>
+    </div>
+  </header>
+
+  <div class="search-bar">
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="8"/>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <input
+      id="search-companies"
+      type="text"
+      class="search-input"
+      placeholder="Pesquisar empresa..."
+      (input)="onSearchInput($event)"
+    />
+  </div>
+
+  @if (errorMessage() && !isModalOpen()) {
+    <p class="feedback error">{{ errorMessage() }}</p>
+  }
+
+  @if (!authService.isAdmin()) {
+    <p class="feedback info">Usuários com perfil `USER` podem apenas visualizar a própria empresa.</p>
+  }
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Nome</th>
+          <th>CNPJ</th>
+          <th>Criado em</th>
+          @if (authService.isAdmin()) {
+            <th>Ações</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          <tr>
+            <td [attr.colspan]="authService.isAdmin() ? 4 : 3">Carregando...</td>
+          </tr>
+        } @else if (!filteredCompanies().length) {
+          <tr>
+            <td [attr.colspan]="authService.isAdmin() ? 4 : 3">Nenhuma empresa encontrada.</td>
+          </tr>
+        } @else {
+          @for (company of filteredCompanies(); track company.id) {
+            <tr>
+              <td>{{ company.name }}</td>
+              <td>{{ company.cnpj }}</td>
+              <td>{{ company.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+              @if (authService.isAdmin()) {
+                <td class="row-actions">
+                  <button type="button" class="secondary" (click)="startEdit(company)">Editar</button>
+                  <button type="button" class="danger" (click)="remove(company)">Excluir</button>
+                </td>
+              }
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+@if (isModalOpen()) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <h3>{{ editingId() ? 'Editar empresa' : 'Criar empresa' }}</h3>
+        <button type="button" class="close-btn" (click)="closeModal()">&times;</button>
+      </header>
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <label>
+          <span>Nome</span>
+          <input
+            type="text"
+            formControlName="name"
+            placeholder="Nome da empresa"
+            maxlength="150"
+          />
+        </label>
+
+        <label>
+          <span>CNPJ</span>
+          <input
+            type="text"
+            formControlName="cnpj"
+            placeholder="00.000.000/0000-00"
+            maxlength="18"
+          />
+        </label>
+
+        @if (errorMessage()) {
+          <p class="feedback error">{{ errorMessage() }}</p>
+        }
+
+        <div class="modal-actions">
+          <button type="button" class="secondary" (click)="closeModal()">Cancelar</button>
+          <button type="submit" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : (editingId() ? 'Salvar edição' : 'Criar empresa') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

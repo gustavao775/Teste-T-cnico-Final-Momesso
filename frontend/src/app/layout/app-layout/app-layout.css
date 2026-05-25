@@ -1,0 +1,115 @@
+:host {
+  display: block;
+}
+
+.shell {
+  min-height: 100dvh;
+  padding: 32px 20px 48px;
+}
+
+.topbar,
+.nav,
+.content {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: end;
+  padding: 24px 28px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+h1 {
+  margin: 0;
+  font: 700 clamp(1.6rem, 2.5vw, 2.4rem) / 1.05 "Merriweather", Georgia, serif;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.account-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: right;
+}
+
+.account-copy span {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.nav {
+  display: flex;
+  gap: 12px;
+  padding: 18px 4px 0;
+}
+
+.nav a {
+  text-decoration: none;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  color: var(--muted);
+  transition: 0.2s ease;
+}
+
+.nav a.active,
+.nav a:hover {
+  color: var(--accent-dark);
+  background: var(--accent-light);
+  border-color: var(--accent-line);
+}
+
+.content {
+  padding-top: 22px;
+}
+
+.secondary-button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 10px 16px;
+  background: var(--panel-strong);
+  color: var(--text);
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    flex-direction: column;
+    align-items: start;
+  }
+
+  .account {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .account-copy {
+    text-align: left;
+  }
+}
+
+@media (max-width: 640px) {
+  .nav {
+    flex-wrap: wrap;
+  }
+}
